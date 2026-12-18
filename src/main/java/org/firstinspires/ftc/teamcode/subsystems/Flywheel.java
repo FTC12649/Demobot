@@ -7,15 +7,14 @@ import dev.nextftc.telemetry.Telemetry;
 import dev.nextftc.telemetry.TelemetryTable;
 import dev.nullftc.profiler.Profiler;
 import org.firstinspires.ftc.robotcore.external.navigation.CurrentUnit;
-import org.firstinspires.ftc.teamcode.control.VelocityController;
+import org.firstinspires.ftc.teamcode.control.pedro.VelocityController;
 import org.firstinspires.ftc.teamcode.util.Context;
 
 import static com.pedropathing.ivy.commands.Commands.infinite;
 
 @Config
 public class Flywheel {
-    public static VelocityController.Coefficients pidCoefficients = new VelocityController.Coefficients(0.0005, 0.00038, 0.039);
-    public final VelocityController velocityController = new VelocityController(() -> pidCoefficients);
+    public static final VelocityController velocityController = new VelocityController(0.0005, 0.00038, 0.039);
 
     public static double fullPowerTicksThreshold = 70;
     private final Profiler profiler;

@@ -4,7 +4,7 @@ import com.acmerobotics.dashboard.config.Config;
 import com.pedropathing.ivy.Command;
 import dev.nextftc.telemetry.Telemetry;
 import dev.nextftc.telemetry.TelemetryTable;
-import org.firstinspires.ftc.teamcode.control.VelocityController;
+import org.firstinspires.ftc.teamcode.control.pedro.VelocityController;
 import dev.nullftc.profiler.Profiler;
 import org.firstinspires.ftc.teamcode.util.Context;
 
@@ -13,8 +13,8 @@ import static com.pedropathing.ivy.commands.Commands.*;
 @Config
 public final class Intake {
     public static boolean logCurrent = false;
-    public static VelocityController.Coefficients lowerControlCoefficients = new VelocityController.Coefficients(0.005,0.0042,0.9);
-    public static VelocityController.Coefficients upperControlCoefficients = new VelocityController.Coefficients(0, 0,0);
+    public static VelocityController lowerController = new VelocityController(0.005,0.0042,0.9);
+    public static VelocityController upperController = new VelocityController(0, 0,0);
     public static double shootMs = 2000;
 
     public final IntakeShaft lower;
@@ -31,7 +31,7 @@ public final class Intake {
                 700,
                 IntakeShaft.Mode.POWER,
                 table.table("Lower"),
-                new VelocityController(() -> lowerControlCoefficients)
+                lowerController
         );
         upper = new IntakeShaft(
                 context,
@@ -40,7 +40,7 @@ public final class Intake {
                 200,
                 IntakeShaft.Mode.POWER,
                 table.table("Upper"),
-                new VelocityController(() -> upperControlCoefficients)
+                upperController
         );
     }
 
