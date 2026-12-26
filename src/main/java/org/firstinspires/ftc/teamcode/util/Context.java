@@ -26,6 +26,9 @@ public final class Context implements AutoCloseable {
     private double cachedVoltage;
     private long lastVoltageReadTime;
     public final Profiler profiler;
+    public static Profiler profiler2;
+
+
 
     public Context(OpMode opMode, ElapsedTime loopTimer) {
         hardwareMap = opMode.hardwareMap;
@@ -42,6 +45,7 @@ public final class Context implements AutoCloseable {
         if (!folder.exists()) folder.mkdirs();
         File file = new File(folder, "profiler-" + System.currentTimeMillis() + ".csv");
         profiler = new Profiler(file);
+        profiler2 = profiler;
     }
 
     public Servo servo(String name) {

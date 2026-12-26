@@ -1,7 +1,7 @@
 @echo off
 setlocal
 
-set "ROBOT_SSID=12649-RC"
+set "ROBOT_SSID=FTC-0Kp2"
 set "WIFI_TIMEOUT=5"
 
 call :getSSID

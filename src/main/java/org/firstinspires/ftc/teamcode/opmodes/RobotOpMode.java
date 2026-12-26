@@ -65,14 +65,14 @@ public abstract class RobotOpMode extends OpMode {
         turret = new Turret(context);
         shootingController = new ShootingController(context, turret, flywheel);
 
-        if (useBlaze) {
-            ElapsedTime pedroTimer = new ElapsedTime();
-            Pedro3SingleDataLocalizer.setup(drivetrain.follower, () -> {
-                Telemetry.log("Pedro/Loop/Time (ms)", pedroTimer.milliseconds());
-                pedroTimer.reset();
-                drivetrain.follower.update();
-            });
-        }
+//        if (useBlaze) {
+//            ElapsedTime pedroTimer = new ElapsedTime();
+//            Pedro3SingleDataLocalizer.setup(drivetrain.follower, () -> {
+//                Telemetry.log("Pedro/Loop/Time (ms)", pedroTimer.milliseconds());
+//                pedroTimer.reset();
+//                drivetrain.follower.update();
+//            });
+//        }
 
         schedule(
                 drivetrain.periodic(),

@@ -8,38 +8,69 @@ import com.pedropathing.math.Matrix;
 import com.pedropathing.math.Vector2D;
 import com.pedropathing.revhub.drivetrains.Mecanum;
 import com.pedropathing.revhub.drivetrains.MecanumConfig;
-import com.pedropathing.revhub.localizers.PinpointConfig;
-import com.pedropathing.revhub.localizers.PinpointLocalizer;
+import com.pedropathing.revhub.localizers.*;
 import com.qualcomm.hardware.gobilda.GoBildaPinpointDriver;
+import com.qualcomm.hardware.rev.RevHubOrientationOnRobot;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
 
 public class Constants {
-    public static PinpointConfig localizerConfig = new PinpointConfig(c -> {
-        c.name.set("pinpoint");
-        c.podType.set(GoBildaPinpointDriver.GoBildaOdometryPods.goBILDA_4_BAR_POD);
-        c.xPodOffset.set(-2.905093215581939);
-        c.yPodOffset.set(-6.420843169445128);
-        c.xPodDirection.set(GoBildaPinpointDriver.EncoderDirection.FORWARD);
-        c.yPodDirection.set(GoBildaPinpointDriver.EncoderDirection.FORWARD);
-        c.globalDistanceUnit.set(DistanceUnit.INCH);
-        c.offsetUnits.set(DistanceUnit.INCH);
+//    public static PinpointConfig localizerConfig = new PinpointConfig(c -> {
+//        c.name.set("pinpoint");
+//        c.podType.set(GoBildaPinpointDriver.GoBildaOdometryPods.goBILDA_4_BAR_POD);
+//        c.xPodOffset.set(-2.905093215581939);
+//        c.yPodOffset.set(-6.420843169445128);
+//        c.xPodDirection.set(GoBildaPinpointDriver.EncoderDirection.FORWARD);
+//        c.yPodDirection.set(GoBildaPinpointDriver.EncoderDirection.FORWARD);
+//        c.globalDistanceUnit.set(DistanceUnit.INCH);
+//        c.offsetUnits.set(DistanceUnit.INCH);
+//    });
+
+    public static MecanumConfig drivetrainConfig = new MecanumConfig(c -> {
+        c.frontLeftName.set("3");
+        c.frontRightName.set("2");
+        c.backLeftName.set("4");
+        c.backRightName.set("1");
+        c.frontLeftDirection.set(DcMotorSimple.Direction.REVERSE);
+        c.frontRightDirection.set(DcMotorSimple.Direction.FORWARD);
+        c.backLeftDirection.set(DcMotorSimple.Direction.REVERSE);
+        c.backRightDirection.set(DcMotorSimple.Direction.FORWARD);
     });
 
-    public static MecanumConfig drivetrainConfig = new MecanumConfig(
-            c -> {
-                c.frontLeftName.set("frontLeft");
-                c.backLeftName.set("backLeft");
-                c.frontRightName.set("frontRight");
-                c.backRightName.set("backRight");
-                c.frontLeftDirection.set(DcMotorSimple.Direction.REVERSE);
-                c.backLeftDirection.set(DcMotorSimple.Direction.REVERSE);
-                c.frontRightDirection.set(DcMotorSimple.Direction.FORWARD);
-                c.backRightDirection.set(DcMotorSimple.Direction.FORWARD);
-                c.manualBrakeMode.set(true);
-            }
-    );
+    // "3"
+    //"2"
+    //"4"
+    //"1"
+
+//    public static MecanumConfig drivetrainConfig = new MecanumConfig(c -> {
+//        c.frontLeftName.set("3");
+//        c.frontRightName.set("2");
+//        c.backLeftName.set("4");
+//        c.backRightName.set("1");
+//        c.frontLeftDirection.set(DcMotorSimple.Direction.REVERSE);
+//        c.frontRightDirection.set(DcMotorSimple.Direction.REVERSE);
+//        c.backLeftDirection.set(DcMotorSimple.Direction.FORWARD);
+//        c.backRightDirection.set(DcMotorSimple.Direction.FORWARD);
+//    });
+
+    public static TwoWheelConfig localizerConfig = new TwoWheelConfig(c -> {
+        c.xPodName.set("4");
+        c.yPodName.set("3");
+        c.imuName.set("imu");
+        c.xPodOffset.set(2.8054306530902453);
+        c.yPodOffset.set(-1.902325545332759);
+//        c.forwardTicksToInches.set(0.001257514238426377);
+//        c.strafeTicksToInches.set(0.0012933221357218077);
+        c.forwardTicksToInches.set(1/946.15);
+        c.strafeTicksToInches.set(1/946.15);
+        c.xPodDirection.set(Encoder.FORWARD);
+        c.yPodDirection.set(Encoder.FORWARD);
+        c.imu.set(new RevHubIMU(new RevHubOrientationOnRobot(
+                RevHubOrientationOnRobot.LogoFacingDirection.UP,
+                RevHubOrientationOnRobot.UsbFacingDirection.BACKWARD
+        )));
+    });
 
     public static ForesightConfig foresightConfig = new ForesightConfig(
             c -> {
@@ -71,6 +102,6 @@ public class Constants {
 
 
     public static Follower create(HardwareMap hardwareMap) {
-        return new Follower(new PinpointLocalizer(hardwareMap, localizerConfig), new Mecanum(hardwareMap, drivetrainConfig), new Foresight(foresightConfig));
+        return new Follower(new TwoWheelLocalizer(hardwareMap, localizerConfig), new Mecanum(hardwareMap, drivetrainConfig), new Foresight(foresightConfig));
     }
 }

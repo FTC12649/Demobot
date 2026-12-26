@@ -210,7 +210,8 @@ public class Drivetrain {
         return infinite(() -> {
             profiler.start("Drivetrain Periodic");
             profiler.start("Follower Update");
-            if (!useBlaze) follower.update();
+            //if (!useBlaze)
+            follower.update();
             profiler.end("Follower Update");
             transferPose = pose();
 
