@@ -6,12 +6,9 @@ import com.pedropathing.math.Vector2D;
 import com.pedropathing.revhub.drivetrains.Mecanum;
 import com.pedropathing.revhub.drivetrains.MecanumConfig;
 import com.pedropathing.revhub.localizers.*;
-import com.qualcomm.hardware.gobilda.GoBildaPinpointDriver;
 import com.qualcomm.hardware.rev.RevHubOrientationOnRobot;
-import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.HardwareMap;
-import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
 import org.firstinspires.ftc.teamcode.control.pedro.Controller;
 
 public class Constants {
@@ -33,8 +30,6 @@ public class Constants {
         c.imuName.set("imu");
         c.xPodOffset.set(2.8054306530902453);
         c.yPodOffset.set(-1.902325545332759);
-//        c.forwardTicksToInches.set(0.001257514238426377);
-//        c.strafeTicksToInches.set(0.0012933221357218077);
         c.forwardTicksToInches.set(1/946.15);
         c.strafeTicksToInches.set(1/946.15);
         c.xPodDirection.set(Encoder.FORWARD);
@@ -78,13 +73,13 @@ public class Constants {
                 Controller primaryTranslationalLateral = Controller.proportional(0.8208701054136043);
                 Controller secondaryTranslationalLateral = Controller.proportional(0.3032895698971449);
 
-                c.forwardTranslational.set(Controller.proportional(0.1));
-                c.strafeTranslational.set(Controller.proportional(0.1));
+                c.forwardTranslational.set(Controller.proportional(0.3));
+                c.strafeTranslational.set(Controller.proportional(0.3));
 
                 c.coast.set(Controller.proportionalFeedforward(0.01242795138031768));
                 c.brake.set(Controller.proportionalFeedforward(0.010563758673270028));
 
-                c.headingFeedback.set(Controller.proportional(1));
+                c.headingFeedback.set(Controller.proportional(2));
                 c.headingBrakeCoefficients.set(Vector2D.cartesian(0.03346790239840402, 4.478835457124304E-4));
 
                 c.linearBrakeCoefficients.set(Matrix.diag(0.05352363017128416, 0.06022728669796995));
@@ -95,8 +90,9 @@ public class Constants {
                 c.naturalForwardDeceleration.set(49.3626476579123);
                 c.naturalStrafeDeceleration.set(79.70528767614367);
 
-                c.maxDecelerationScale.set(1.0);
-                c.maxAccelerationConstraint.set(350.0);
+//                c.maxDecelerationScale.set(1.0); // turns on coasting mode. if this number is less than 1, it will decelerate even slower
+//                c.coastDownToVelocity.set(40.0); // stops coasting and starts braking at 40 in/s
+//                c.maxAccelerationConstraint.set(150.0); // limits acceleration to 150 in/s/s
             }
     );
 

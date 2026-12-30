@@ -182,7 +182,8 @@ public class Foresight implements Algorithm {
                 drive,
                 headingFeedbackPower,
                 translationalError,
-                headingError);
+                headingError,
+                projectedTargetPos.toPose(projectedTargetHeading));
 
         debug = debugData();
 
@@ -239,7 +240,7 @@ public class Foresight implements Algorithm {
             headingCorrection *= headingScale;
         }
 
-        DrivePowers drivePowers = allocator.getDrivePowers(translational, state, headingCorrection);
+        DrivePowers drivePowers = allocator.getDrivePowers(translational, state, headingCorrection, target);
 
         debug = debugData();
 

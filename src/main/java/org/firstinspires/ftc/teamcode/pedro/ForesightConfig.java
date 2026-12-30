@@ -48,6 +48,11 @@ public final class ForesightConfig {
     public final ConfigVar<Double> maxVelocityConstraint = ConfigVar.of(Constraint.NONE, positive());
 
     /**
+     * Maximum achievable speed that the robot can turn, in radians per second [optional].
+     */
+    public final ConfigVar<Double> maxAchievableHeadingVelocity = ConfigVar.of(5.0, positive());
+
+    /**
      * Limits the how fast the robot slows down in unit/s^2. Cannot exceed your robot's natural deceleration (if faster deceleration is necessary leave this as Constraint.NONE and use the default braking).
      */
     public final ConfigVar<Double> maxDecelerationConstraint = ConfigVar.of(Constraint.NONE, positive());
