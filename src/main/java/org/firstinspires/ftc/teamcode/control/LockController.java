@@ -46,6 +46,40 @@ public class LockController {
         }
     }
 
+    public double getOutput(double input, double scaledInput, double current, double velocity,
+                            boolean robotDecelerating) {
+        error = 0;
+        hasInput = Math.abs(input) > lockingInputThreshold;
+
+        if (hasInput) {
+            decelerating = true;
+            return scaledInput;
+        }
+
+        if (robotDecelerating) {
+            decelerating = true;
+            return 0;
+        }
+
+        if (decelerating) {
+            if (!isSettled(velocity)) return 0;
+            lockedTarget = current;
+            decelerating = false;
+            return 0;
+        }
+
+        error = lockedTarget - current;
+        return controller.calculate(lockedTarget, error, velocity);
+    }
+
+    public boolean isSettled(double velocity) {
+        return Math.abs(velocity) < maximumLockingVelocity;
+    }
+
+    public boolean isDecelerating() {
+        return !hasInput && decelerating;
+    }
+
     public void reset() {
         decelerating = true; // sets new lockedTarget once stopped
         error = 0;

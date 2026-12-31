@@ -36,4 +36,11 @@ public class Tuning {
     public static Procedure sotm() {
         return new SOTMTuner(h -> new TwoWheelLocalizer(h, Constants.localizerConfig), h -> new Mecanum(h, Constants.drivetrainConfig));
     }
+
+    @Tuner(name = "Static Voltage Tuner")
+    public static Procedure staticVoltage() {
+        return new StaticVoltageTuner(
+                h -> new TwoWheelLocalizer(h, Constants.localizerConfig),
+                h -> new Mecanum(h, Constants.drivetrainConfig));
+    }
 }

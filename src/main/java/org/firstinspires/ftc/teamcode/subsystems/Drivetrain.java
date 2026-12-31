@@ -25,33 +25,37 @@ import static org.firstinspires.ftc.teamcode.util.Context.useBlaze;
 @Config
 public class Drivetrain {
     public static double snapAngle = 15;
-    public static double minForwardVoltage = 1.3;
-    public static double minLateralVoltage = 3.0;
-    public static double minTurnVoltage = 1.3;
-    public static double joystickDeadZone = 0.05;
-    public static double translationExponent = 1.5;
-    public static double turnExponent = 3;
+    public static double minForwardVoltage = 1.08 * 0.9;
+    public static double minLateralVoltage = 1.56 * 0.9;
+    public static double minTurnVoltage = 1.21 * 0.9;
+    public static double joystickDeadZone = 0.025;
+    public static double translationExponent = 2.5;
+    public static double turnExponent = 2.5;
     public static double relativeDriveOffsetRadians = 0;
     public static double headingP = 0;
     public static double headingD = 0;
     public static double headingS = 0;
     public static double headingDeadZone = 1;
-    public static boolean usePredictiveHeading = false;
+    public static boolean usePredictiveHeading = true;
 
     private static Pose transferPose = null;
     public final Follower follower;
     private final Context context;
     private final TelemetryTable table = Telemetry.table("Drivetrain");
 
-    public static final PredictiveController.Coefficients headingLockCoefficients = new PredictiveController.Coefficients(0, Constants.foresightConfig.headingBrakeCoefficients.get().x(), Constants.foresightConfig.headingBrakeCoefficients.get().y(), true);
-    public static final PredictiveController.Coefficients xLockCoefficients = new PredictiveController.Coefficients(0, Constants.foresightConfig.linearBrakeCoefficients.get().get(0, 0), Constants.foresightConfig.quadraticBrakeCoefficients.get().get(0, 0), false);
-    public static final PredictiveController.Coefficients yLockCoefficients = new PredictiveController.Coefficients(0, Constants.foresightConfig.linearBrakeCoefficients.get().get(1, 1), Constants.foresightConfig.quadraticBrakeCoefficients.get().get(1, 1), false);
+    public static final PredictiveController.Coefficients headingLockCoefficients = new PredictiveController.Coefficients(1.5, Constants.foresightConfig.headingBrakeCoefficients.get().x(), Constants.foresightConfig.headingBrakeCoefficients.get().y(), true);
+    public static final PredictiveController.Coefficients xLockCoefficients = new PredictiveController.Coefficients(0.1, Constants.foresightConfig.linearBrakeCoefficients.get().get(0, 0), Constants.foresightConfig.quadraticBrakeCoefficients.get().get(0, 0), false);
+    public static final PredictiveController.Coefficients yLockCoefficients = new PredictiveController.Coefficients(0.1, Constants.foresightConfig.linearBrakeCoefficients.get().get(1, 1), Constants.foresightConfig.quadraticBrakeCoefficients.get().get(1, 1), false);
 
     private final LockController headingLock;
     private final LockController xLock;
     private final LockController yLock;
 
     private final Profiler profiler;
+
+    // True from the last driver input until the whole robot has stopped
+    private boolean waitingForStop = true;
+    private boolean decelerating = false;
 
     public Drivetrain(Context context) {
         follower = Constants.create(context.hardwareMap);
@@ -60,11 +64,12 @@ public class Drivetrain {
         profiler = context.profiler;
 
         Controller xController = new PredictiveController(() -> xLockCoefficients);
-        Controller yController = new PredictiveController(() -> yLockCoefficients);
+        Controller yController = new PredictiveController(() -> xLockCoefficients); //X LOCK TRY THIS
         Controller headingController;
 
         if (usePredictiveHeading) {
-            headingController = new PredictiveController(() -> headingLockCoefficients);
+            headingController = new PredictiveController(() -> headingLockCoefficients)
+                    .plus(staticDeadZoneFeedforward(() -> minTurnVoltage / context.getVoltage(), () -> headingDeadZone));
         }
         else {
             headingController = Controller.sum(
@@ -105,6 +110,21 @@ public class Drivetrain {
         Vector2D fieldInput = snappedInput.rotate(heading);
         Vector2D scaledFieldInput = scaledInput.rotate(heading);
 
+        boolean hasInput = Math.hypot(forward, lateral) > joystickDeadZone
+                || Math.abs(turn) > joystickDeadZone;
+
+        Velocity velocity = follower.velocity();
+
+        if (hasInput) {
+            waitingForStop = true;
+        } else if (xLock.isSettled(velocity.vx)
+                && yLock.isSettled(velocity.vy)
+                && headingLock.isSettled(velocity.omega)) {
+            waitingForStop = false;
+        }
+
+        decelerating = !hasInput && waitingForStop;
+
         double scaledTurn = scaleInput(
                 turn,
                 minTurnVoltage / voltage,
@@ -116,21 +136,24 @@ public class Drivetrain {
                 fieldInput.x(),
                 scaledFieldInput.x(),
                 follower.pose().x(),
-                follower.velocity().vx
+                follower.velocity().vx,
+                decelerating
         );
 
         double fieldY = yLock.getOutput(
                 fieldInput.y(),
                 scaledFieldInput.y(),
                 follower.pose().y(),
-                follower.velocity().vy
+                follower.velocity().vy,
+                decelerating
         );
 
         double turnOutput = headingLock.getOutput(
                 turn,
                 scaledTurn,
                 heading,
-                follower.velocity().omega
+                follower.velocity().omega,
+                decelerating
         );
 
         Vector2D robotOutput = Vector2D.cartesian(fieldX, fieldY)
@@ -226,6 +249,7 @@ public class Drivetrain {
             table.log("Heading Error", headingLock.getError());
             table.log("Heading Locking?", headingLock.isLocking());
             table.log("Speed", follower.velocity().linSpeed());
+            table.log("Voltage", context.getVoltage());
             profiler.end("Drivetrain Telemetry");
             profiler.end("Drivetrain Periodic");
         });

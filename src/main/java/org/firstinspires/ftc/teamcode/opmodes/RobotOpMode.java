@@ -36,7 +36,6 @@ public abstract class RobotOpMode extends OpMode {
         }
         else if (usePhoton) {
             PhotonCore.CONTROL_HUB.setBulkCachingMode(LynxModule.BulkCachingMode.MANUAL);
-            PhotonCore.EXPANSION_HUB.setBulkCachingMode(LynxModule.BulkCachingMode.MANUAL);
             PhotonCore.experimental.setMaximumParallelCommands(8); // Can be adjusted based on user preference - but raising this number further can cause issues
             PhotonCore.enable();
         }
@@ -87,7 +86,6 @@ public abstract class RobotOpMode extends OpMode {
         loopTimer.reset();
         if (usePhoton) {
             PhotonCore.CONTROL_HUB.clearBulkCache();
-            PhotonCore.EXPANSION_HUB.clearBulkCache();
         } else hubs.forEach(LynxModule::clearBulkCache);
 
         profiler.end("Pre loop");
