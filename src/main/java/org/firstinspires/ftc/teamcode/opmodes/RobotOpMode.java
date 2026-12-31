@@ -7,11 +7,9 @@ import com.qualcomm.robotcore.util.ElapsedTime;
 import com.seattlesolvers.solverslib.photon.PhotonCore;
 import dev.anygeneric.blazeftc.BlazeDummyPlug;
 import dev.anygeneric.blazeftc.BlazeFTC;
-import dev.anygeneric.blazeftc_pedro.Pedro3SingleDataLocalizer;
 import dev.nextftc.telemetry.Telemetry;
 import dev.nextftc.telemetry.ftc.FtcTelemetry;
 import org.firstinspires.ftc.teamcode.util.Profiler;
-import org.firstinspires.ftc.teamcode.control.ShootingController;
 import org.firstinspires.ftc.teamcode.subsystems.*;
 import org.firstinspires.ftc.teamcode.util.Context;
 
@@ -25,12 +23,6 @@ public abstract class RobotOpMode extends OpMode {
     protected final ElapsedTime loopTimer = new ElapsedTime(ElapsedTime.Resolution.MILLISECONDS);
     protected Context context;
     protected Drivetrain drivetrain;
-    protected Intake intake;
-    protected Flywheel flywheel;
-    protected Corbicula corbicula;
-    protected Sensors sensors;
-    protected Turret turret;
-    protected ShootingController shootingController;
     private List<LynxModule> hubs;
     protected Profiler profiler;
 
@@ -58,12 +50,6 @@ public abstract class RobotOpMode extends OpMode {
 
         Scheduler.reset();
         drivetrain = new Drivetrain(context);
-        intake = new Intake(context);
-        flywheel = new Flywheel(context);
-        corbicula = new Corbicula(context);
-        sensors = new Sensors(context);
-        turret = new Turret(context);
-        shootingController = new ShootingController(context, turret, flywheel);
 
 //        if (useBlaze) {
 //            ElapsedTime pedroTimer = new ElapsedTime();
@@ -75,12 +61,7 @@ public abstract class RobotOpMode extends OpMode {
 //        }
 
         schedule(
-                drivetrain.periodic(),
-                intake.periodic(),
-                flywheel.periodic(),
-                corbicula.periodic(),
-                sensors.periodic(),
-                turret.periodic()
+                drivetrain.periodic()
         );
         profiler.end("Init");
     }

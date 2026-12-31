@@ -90,9 +90,9 @@ public class Constants {
                 c.naturalForwardDeceleration.set(49.3626476579123);
                 c.naturalStrafeDeceleration.set(79.70528767614367);
 
-//                c.maxDecelerationScale.set(1.0); // turns on coasting mode. if this number is less than 1, it will decelerate even slower
-//                c.coastDownToVelocity.set(40.0); // stops coasting and starts braking at 40 in/s
-//                c.maxAccelerationConstraint.set(150.0); // limits acceleration to 150 in/s/s
+                c.maxDecelerationScale.set(1.0); // turns on coasting mode. if this number is less than 1, it will decelerate even slower
+                c.coastDownToVelocity.set(40.0); // stops coasting and starts braking at 40 in/s
+                c.maxAccelerationConstraint.set(150.0); // limits acceleration to 150 in/s/s
             }
     );
 
