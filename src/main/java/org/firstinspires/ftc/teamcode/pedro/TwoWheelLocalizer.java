@@ -1,10 +1,12 @@
-package com.pedropathing.revhub.localizers;
+package org.firstinspires.ftc.teamcode.pedro;
 
 import com.pedropathing.localization.Localizer;
 import com.pedropathing.localization.MotionState;
 import com.pedropathing.math.Matrix;
 import com.pedropathing.math.Pose;
 import com.pedropathing.math.Velocity;
+import com.pedropathing.revhub.localizers.CustomIMU;
+import com.pedropathing.revhub.localizers.TwoWheelConfig;
 import com.pedropathing.utils.Angle;
 import com.pedropathing.utils.Timer;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
@@ -26,6 +28,7 @@ public class TwoWheelLocalizer implements Localizer {
 
     private final Timer timer;
     private double previousIMUOrientation;
+    private boolean invalidHeading;
 
     public TwoWheelLocalizer(HardwareMap map, TwoWheelConfig config) {
         this.forwardTicksToInches = config.forwardTicksToInches.get();
@@ -35,6 +38,7 @@ public class TwoWheelLocalizer implements Localizer {
 
         this.imu = config.imu.get();
         this.imu.initialize(map, config.imuName.get());
+        imu.resetYaw();
 
         this.xPodEncoder = new Encoder(map.get(DcMotorEx.class, config.xPodName.get()));
         this.yPodEncoder = new Encoder(map.get(DcMotorEx.class, config.yPodName.get()));
@@ -70,6 +74,10 @@ public class TwoWheelLocalizer implements Localizer {
         Context.profiler2.end("encoder.update");
 
         double currentIMUOrientation = Angle.normalize(imu.getHeading());
+        if (invalidHeading) {
+            previousIMUOrientation = currentIMUOrientation;
+            invalidHeading = false;
+        }
         double deltaRadians = Angle.turnDirection(previousIMUOrientation, currentIMUOrientation)
                 * Angle.smallestDifference(currentIMUOrientation, previousIMUOrientation);
         previousIMUOrientation = currentIMUOrientation;
@@ -125,11 +133,11 @@ public class TwoWheelLocalizer implements Localizer {
     }
 
     public void reset() {
-        imu.resetYaw();
-        xPodEncoder.reset();
+        timer.reset();
         yPodEncoder.reset();
+        xPodEncoder.reset();
         pose = Pose.zero();
-        previousIMUOrientation = Angle.normalize(imu.getHeading());
+        invalidHeading = true;
         motionState = MotionState.ofVelocity(pose, Velocity.zero());
     }
 }

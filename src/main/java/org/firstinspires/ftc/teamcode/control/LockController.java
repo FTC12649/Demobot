@@ -46,6 +46,12 @@ public class LockController {
         }
     }
 
+    public void initialize(double current) {
+        lockedTarget = current;
+        decelerating = false;
+        error = 0;
+    }
+
     public double getOutput(double input, double scaledInput, double current, double velocity,
                             boolean robotDecelerating) {
         error = 0;

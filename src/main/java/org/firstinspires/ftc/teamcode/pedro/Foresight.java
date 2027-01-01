@@ -4,9 +4,6 @@
  */
 package org.firstinspires.ftc.teamcode.pedro;
 
-import static com.pedropathing.utils.Angle.normalizeSigned;
-import static com.pedropathing.utils.Angle.turnDirection;
-
 import com.pedropathing.algorithm.Algorithm;
 import com.pedropathing.drivetrain.DrivePowers;
 import com.pedropathing.drivetrain.Drivetrain;
@@ -19,9 +16,13 @@ import com.pedropathing.paths.curves.Curve;
 import com.pedropathing.utils.Pair;
 import com.pedropathing.utils.Timer;
 import com.pedropathing.utils.Utils;
+
 import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
+
+import static com.pedropathing.utils.Angle.normalizeSigned;
+import static com.pedropathing.utils.Angle.turnDirection;
 
 public class Foresight implements Algorithm {
     public final ForesightConfig config;
@@ -287,7 +288,7 @@ public class Foresight implements Algorithm {
         return Math.max(velocityInversion.first(), velocityInversion.second()) * Math.signum(distanceRemaining);
     }
 
-    private Pair<Double, Double> headingFeedback(double currentHeading, double targetHeading) {
+    public Pair<Double, Double> headingFeedback(double currentHeading, double targetHeading) {
         double headingError = normalizeSigned(targetHeading - currentHeading);
         return Pair.of(
                 headingError,
@@ -385,7 +386,7 @@ public class Foresight implements Algorithm {
         return Math.max(config.coast.get().calculate(feedforwardVelocity, error), 0);
     }
 
-    private Pair<Double, Vector2D> translationalCorrection(
+    public Pair<Double, Vector2D> translationalCorrection(
             Pose currentPose, Vector2D targetPos, Vector2D closestNormal) {
         Vector2D displacement = targetPos.minus(currentPose.toVector2D()).projectOnto(closestNormal);
         double translationalError = displacement.magnitude();

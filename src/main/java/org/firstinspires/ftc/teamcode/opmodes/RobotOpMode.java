@@ -9,9 +9,9 @@ import dev.anygeneric.blazeftc.BlazeDummyPlug;
 import dev.anygeneric.blazeftc.BlazeFTC;
 import dev.nextftc.telemetry.Telemetry;
 import dev.nextftc.telemetry.ftc.FtcTelemetry;
-import org.firstinspires.ftc.teamcode.util.Profiler;
-import org.firstinspires.ftc.teamcode.subsystems.*;
+import org.firstinspires.ftc.teamcode.subsystems.Drivetrain;
 import org.firstinspires.ftc.teamcode.util.Context;
+import org.firstinspires.ftc.teamcode.util.Profiler;
 
 import java.util.List;
 
@@ -47,6 +47,10 @@ public abstract class RobotOpMode extends OpMode {
         profiler = context.profiler;
         profiler.start("Init");
 
+        if (usePhoton) {
+            PhotonCore.CONTROL_HUB.clearBulkCache();
+        } else hubs.forEach(LynxModule::clearBulkCache);
+
         Scheduler.reset();
         drivetrain = new Drivetrain(context);
 
@@ -74,6 +78,9 @@ public abstract class RobotOpMode extends OpMode {
     public void init_loop() {
         Telemetry.log("Robot/Loop/Time (ms)", loopTimer.milliseconds());
         loopTimer.reset();
+        if (usePhoton) {
+            PhotonCore.CONTROL_HUB.clearBulkCache();
+        } else hubs.forEach(LynxModule::clearBulkCache);
 
         Scheduler.execute();
         FtcTelemetry.update();

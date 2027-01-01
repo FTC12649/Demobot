@@ -23,11 +23,10 @@ public final class Context implements AutoCloseable {
     public final HardwareMap hardwareMap;
     public final ElapsedTime loopTimer;
     private final VoltageSensor voltageSensor;
-    private double cachedVoltage;
+    public static double cachedVoltage;
     private long lastVoltageReadTime;
     public final Profiler profiler;
     public static Profiler profiler2;
-
 
 
     public Context(OpMode opMode, ElapsedTime loopTimer) {

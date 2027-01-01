@@ -9,18 +9,22 @@ import com.pedropathing.math.Pose;
 import com.pedropathing.math.Vector2D;
 import com.pedropathing.math.Velocity;
 import com.pedropathing.paths.Path;
+import com.pedropathing.utils.Angle;
+import com.pedropathing.utils.Control;
+import com.pedropathing.utils.Pair;
 import dev.nextftc.telemetry.Telemetry;
 import dev.nextftc.telemetry.TelemetryTable;
 import org.firstinspires.ftc.teamcode.control.LockController;
 import org.firstinspires.ftc.teamcode.control.PredictiveController;
 import org.firstinspires.ftc.teamcode.pedro.Constants;
+import org.firstinspires.ftc.teamcode.pedro.Foresight;
 import org.firstinspires.ftc.teamcode.util.Context;
 import org.firstinspires.ftc.teamcode.util.Profiler;
 
 import java.util.function.Supplier;
 
 import static com.pedropathing.ivy.commands.Commands.infinite;
-import static org.firstinspires.ftc.teamcode.util.Context.useBlaze;
+import static com.pedropathing.utils.Angle.normalizeSigned;
 
 @Config
 public class Drivetrain {
@@ -55,11 +59,11 @@ public class Drivetrain {
 
     // True from the last driver input until the whole robot has stopped
     private boolean waitingForStop = true;
-    private boolean decelerating = false;
+    private boolean isBraking = false;
 
     public Drivetrain(Context context) {
         follower = Constants.create(context.hardwareMap);
-        if (transferPose != null) follower.setPose(transferPose);
+        //if (transferPose != null) follower.setPose(transferPose);
         this.context = context;
         profiler = context.profiler;
 
@@ -69,7 +73,7 @@ public class Drivetrain {
 
         if (usePredictiveHeading) {
             headingController = new PredictiveController(() -> headingLockCoefficients)
-                    .plus(staticDeadZoneFeedforward(() -> minTurnVoltage / context.getVoltage(), () -> headingDeadZone));
+                    .plus(staticDeadZoneFeedforward(() -> minTurnVoltage / context.getVoltage(), () -> Math.toRadians(headingDeadZone)));
         }
         else {
             headingController = Controller.sum(
@@ -79,9 +83,136 @@ public class Drivetrain {
             );
         }
 
-        headingLock = new LockController(headingController, joystickDeadZone, 0.5);
+        headingLock = new LockController(headingController, joystickDeadZone, 0.05);
         xLock = new LockController(xController, joystickDeadZone, 0.05);
         yLock = new LockController(yController, joystickDeadZone, 0.05);
+
+        initializeLocks();
+    }
+
+    boolean isLockingX;
+    boolean isLockingY;
+    boolean isLockingHeading;
+
+    boolean waitingForXLock = true;
+    boolean waitingForYLock = true;
+    boolean waitingForHeadingLock = true;
+
+    double headingTarget;
+    double xTarget;
+    double yTarget;
+
+    public void drive(double forward, double lateral, double turn) {
+        double heading = follower.pose().heading();
+        double voltage = context.getVoltage();
+        Velocity velocity = follower.velocity();
+
+        Vector2D robotInput = Vector2D.cartesian(forward, lateral)
+                .rotate(-heading - relativeDriveOffsetRadians);
+
+        Vector2D snappedInput = snapToAxis(robotInput);
+
+        Vector2D scaledInput = scaleTranslationInput(snappedInput);
+        double scaledTurn = scaleInput(
+                turn,
+                minTurnVoltage / voltage,
+                joystickDeadZone,
+                turnExponent
+        );
+
+        Vector2D scaledFieldInput = scaledInput.rotate(heading);
+
+
+        boolean hasInput = scaledFieldInput.magnitude() > joystickDeadZone || Math.abs(scaledTurn) > joystickDeadZone;
+        boolean xInput = Math.abs(scaledFieldInput.x()) > joystickDeadZone;
+        boolean yInput = Math.abs(scaledFieldInput.y()) > joystickDeadZone;
+        boolean turnInput = Math.abs(scaledTurn) > joystickDeadZone;
+
+        if (hasInput) {
+            waitingForStop = true;
+        } else if (xLock.isSettled(velocity.vx) && yLock.isSettled(velocity.vy) && headingLock.isSettled(velocity.omega)) {
+            waitingForStop = false;
+        }
+
+        isBraking = !hasInput && waitingForStop;
+
+        Foresight foresight = (Foresight) follower.algorithm();
+
+        Pose projectedPose = follower.pose().plus(foresight.getBrakeDisplacement(follower.twist(), follower.pose().heading()));
+
+        if (turnInput) { // || isBraking if you dont want it to correct after braking
+            waitingForHeadingLock = true;
+            isLockingHeading = false;
+        } else if (waitingForHeadingLock && headingLock.isSettled(velocity.omega)) {
+            headingTarget = follower.pose().heading();
+            waitingForHeadingLock = false;
+            isLockingHeading = true;
+        }
+        if (isLockingHeading && !isBraking) {
+            double headingError = normalizeSigned(headingTarget - projectedPose.heading());
+            double headingCorrection = foresight.config.headingFeedback.get().calculate(headingError) * foresight.config.holdPointHeadingScaling.get()
+                    + (foresight.config.headingStaticFF.get().calculate(headingError));
+            boolean turnTowardsTarget = Angle.normalizeSigned(headingTarget - follower.pose().heading()) * follower.twist().omega > 0;
+            scaledTurn = turnTowardsTarget ? Control.clampBrakingPower(headingCorrection, follower.twist().omega, foresight.config.maxBrakingPower.get()) : headingCorrection;
+        }
+
+        if (xInput || isBraking) {
+            waitingForXLock = true;
+            isLockingX = false;
+        } else if (waitingForXLock && xLock.isSettled(velocity.vx)) {
+            xTarget = follower.pose().x();
+            waitingForXLock = false;
+            isLockingX = true;
+        }
+
+        if (yInput || isBraking) {
+            waitingForYLock = true;
+            isLockingY = false;
+        } else if (waitingForYLock && yLock.isSettled(velocity.vy)) {
+            yTarget = follower.pose().y();
+            waitingForYLock = false;
+            isLockingY = true;
+        }
+
+        Vector2D target = Vector2D.cartesian(xTarget, yTarget);
+//        Vector2D target = Vector2D.cartesian(
+//                isLockingX ? xTarget : projectedPose.x(),
+//                isLockingY ? yTarget : projectedPose.y());
+        Vector2D displacement = target.minus(projectedPose.toVector2D());
+        double dist = displacement.magnitude();
+
+        Vector2D translational = Vector2D.zero();
+        if (dist < 1e-3) {
+        } else {
+            Vector2D closestTangent = displacement.div(dist);
+
+            Pair<Double, Vector2D> translationalResult =
+                    foresight.translationalCorrection(projectedPose, target, closestTangent);
+            translational = translationalResult.second().times(foresight.config.holdPointTranslationalScaling.get());
+        }
+        if (isLockingX && !isBraking) {
+            scaledFieldInput = Vector2D.cartesian(translational.x(), scaledFieldInput.y());
+        }
+        if (isLockingY && !isBraking) {
+            scaledFieldInput = Vector2D.cartesian(scaledFieldInput.x(), translational.y());
+        }
+
+        Vector2D robotOutput = scaledFieldInput.rotate(-heading);
+
+        follower.manual(robotOutput.x(), robotOutput.y(), scaledTurn);
+//
+//            boolean forwardTowardsTarget = robotDisplacement.x() * state.twist().vx > 0;
+//            boolean strafeTowardsTarget = robotDisplacement.y() * state.twist().vy > 0;
+//            boolean turnTowardsTarget = Angle.normalizeSigned(target.heading() - state.pose().heading()) * state.twist().omega > 0;
+//
+//            double forward = forwardTowardsTarget ?
+//                    Control.clampBrakingPower(robotFrameDrivePower.x(), state.twist().vx, config.maxBrakingPower.get()) : robotFrameDrivePower.x();
+//
+//            double strafe = strafeTowardsTarget ?
+//                    Control.clampBrakingPower(robotFrameDrivePower.y(), state.twist().vy, config.maxBrakingPower.get()) : robotFrameDrivePower.y();
+//
+//            double turn = turnTowardsTarget ?
+//                    Control.clampBrakingPower(headingPower, state.twist().omega, config.maxBrakingPower.get()) : headingPower;
     }
 
     public void setPose(Pose pose) {
@@ -90,77 +221,106 @@ public class Drivetrain {
         headingLock.reset();
         xLock.reset();
         yLock.reset();
+        initializeLocks();
+    }
+
+    public void initializeLocks() {
+        headingLock.initialize(follower.pose().heading());
+        xLock.initialize(follower.pose().x());
+        yLock.initialize(follower.pose().y());
     }
 
     public static void setTransferPose(Pose pose) {
         transferPose = pose;
     }
 
-    public void drive(double forward, double lateral, double turn) {
-        double heading = follower.pose().heading();
-        double voltage = context.getVoltage();
-
-        Vector2D robotInput = Vector2D.cartesian(forward, lateral)
-                .rotate(-heading - relativeDriveOffsetRadians);
-
-        Vector2D snappedInput = snapToAxis(robotInput);
-
-        Vector2D scaledInput = scaleTranslationInput(snappedInput);
-
-        Vector2D fieldInput = snappedInput.rotate(heading);
-        Vector2D scaledFieldInput = scaledInput.rotate(heading);
-
-        boolean hasInput = Math.hypot(forward, lateral) > joystickDeadZone
-                || Math.abs(turn) > joystickDeadZone;
-
-        Velocity velocity = follower.velocity();
-
-        if (hasInput) {
-            waitingForStop = true;
-        } else if (xLock.isSettled(velocity.vx)
-                && yLock.isSettled(velocity.vy)
-                && headingLock.isSettled(velocity.omega)) {
-            waitingForStop = false;
-        }
-
-        decelerating = !hasInput && waitingForStop;
-
-        double scaledTurn = scaleInput(
-                turn,
-                minTurnVoltage / voltage,
-                joystickDeadZone,
-                turnExponent
-        );
-
-        double fieldX = xLock.getOutput(
-                fieldInput.x(),
-                scaledFieldInput.x(),
-                follower.pose().x(),
-                follower.velocity().vx,
-                decelerating
-        );
-
-        double fieldY = yLock.getOutput(
-                fieldInput.y(),
-                scaledFieldInput.y(),
-                follower.pose().y(),
-                follower.velocity().vy,
-                decelerating
-        );
-
-        double turnOutput = headingLock.getOutput(
-                turn,
-                scaledTurn,
-                heading,
-                follower.velocity().omega,
-                decelerating
-        );
-
-        Vector2D robotOutput = Vector2D.cartesian(fieldX, fieldY)
-                .rotate(-heading);
-
-        follower.manual(robotOutput.x(), robotOutput.y(), turnOutput);
-    }
+//    public void drive(double forward, double lateral, double turn) {
+//        double heading = follower.pose().heading();
+//        double voltage = context.getVoltage();
+//        Velocity velocity = follower.velocity();
+//
+//        Vector2D robotInput = Vector2D.cartesian(forward, lateral)
+//                .rotate(-heading - relativeDriveOffsetRadians);
+//
+//        Vector2D snappedInput = snapToAxis(robotInput);
+//
+//        Vector2D scaledInput = scaleTranslationInput(snappedInput);
+//        double scaledTurn = scaleInput(
+//                turn,
+//                minTurnVoltage / voltage,
+//                joystickDeadZone,
+//                turnExponent
+//        );
+//
+//        Vector2D fieldInput = snappedInput.rotate(heading);
+//        Vector2D scaledFieldInput = scaledInput.rotate(heading);
+//
+//        boolean hasInput = scaledFieldInput.magnitude() > joystickDeadZone || Math.abs(turn) > joystickDeadZone;
+//        boolean xInput = scaledFieldInput.x() > joystickDeadZone;
+//        boolean yInput = scaledFieldInput.y() > joystickDeadZone;
+//        boolean turnInput = Math.abs(turn) > joystickDeadZone;
+//
+//        if (hasInput) {
+//            waitingForStop = true;
+//        } else if (xLock.isSettled(velocity.vx) && yLock.isSettled(velocity.vy) && headingLock.isSettled(velocity.omega)) {
+//            waitingForStop = false;
+//        }
+//
+//        isBraking = !hasInput && waitingForStop;
+//
+//        // if decelerating then dont hold
+////        error = 0;
+////        hasInput = Math.abs(input) > lockingInputThreshold;
+////
+////        if (hasInput) {
+////            decelerating = true;
+////            return scaledInput;
+////        }
+////
+////        if (robotDecelerating) {
+////            decelerating = true;
+////            return 0;
+////        }
+////
+////        if (decelerating) {
+////            if (!isSettled(velocity)) return 0;
+////            lockedTarget = current;
+////            decelerating = false;
+////            return 0;
+////        }
+////
+////        error = lockedTarget - current;
+////        return controller.calculate(lockedTarget, error, velocity);
+//
+//        double fieldX = xLock.getOutput(
+//                fieldInput.x(),
+//                scaledFieldInput.x(),
+//                follower.pose().x(),
+//                follower.velocity().vx,
+//                isBraking
+//        );
+//
+//        double fieldY = yLock.getOutput(
+//                fieldInput.y(),
+//                scaledFieldInput.y(),
+//                follower.pose().y(),
+//                follower.velocity().vy,
+//                isBraking
+//        );
+//
+//        double turnOutput = headingLock.getOutput(
+//                turn,
+//                scaledTurn,
+//                heading,
+//                follower.velocity().omega,
+//                isBraking
+//        );
+//
+//        Vector2D robotOutput = Vector2D.cartesian(fieldX, fieldY)
+//                .rotate(-heading);
+//
+//        follower.manual(robotOutput.x(), robotOutput.y(), turnOutput);
+//    }
 
     public static Controller staticDeadZoneFeedforward(double kS, double deadZone) {
         return (target, error) -> Math.abs(error) > deadZone ? kS * Math.signum(error) : 0;
@@ -168,6 +328,10 @@ public class Drivetrain {
 
     public static Controller staticDeadZoneFeedforward(Supplier<Double> kS, Supplier<Double> deadZone) {
         return (target, error) -> Math.abs(error) > deadZone.get() ? kS.get() * Math.signum(error) : 0;
+    }
+
+    public static Controller deadZone(Controller controller, Supplier<Double> deadZone) {
+        return (target, error) -> Math.abs(error) > deadZone.get() ? controller.calculate(target, error) : 0;
     }
 
     private static double scaleInput(double input, double minPower, double deadZone, double exponent) {
@@ -240,6 +404,10 @@ public class Drivetrain {
 
             profiler.start("Drivetrain Telemetry");
             table.log("Heading Target", headingLock.getLockedTarget());
+            table.log("X Target", xLock.getLockedTarget());
+            table.log("Y Target", yLock.getLockedTarget());
+            table.log("decelerating", isBraking);
+            table.log("waitingForStop", waitingForStop);
             table.log("Pose", follower.pose());
             table.log("Pose x", follower.pose().x());
             table.log("Pose y", follower.pose().y());

@@ -5,11 +5,17 @@ import com.pedropathing.math.Matrix;
 import com.pedropathing.math.Vector2D;
 import com.pedropathing.revhub.drivetrains.Mecanum;
 import com.pedropathing.revhub.drivetrains.MecanumConfig;
-import com.pedropathing.revhub.localizers.*;
+import com.pedropathing.revhub.localizers.Encoder;
+import com.pedropathing.revhub.localizers.RevHubIMU;
+import com.pedropathing.revhub.localizers.TwoWheelConfig;
 import com.qualcomm.hardware.rev.RevHubOrientationOnRobot;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 import org.firstinspires.ftc.teamcode.control.pedro.Controller;
+import org.firstinspires.ftc.teamcode.subsystems.Drivetrain;
+import org.firstinspires.ftc.teamcode.util.Context;
+
+import static org.firstinspires.ftc.teamcode.subsystems.Drivetrain.staticDeadZoneFeedforward;
 
 public class Constants {
     public static MecanumConfig drivetrainConfig = new MecanumConfig(c -> {
@@ -79,6 +85,8 @@ public class Constants {
                 c.coast.set(Controller.proportionalFeedforward(0.01242795138031768));
                 c.brake.set(Controller.proportionalFeedforward(0.010563758673270028));
 
+                c.headingStaticFF.set((t,e) -> staticDeadZoneFeedforward(() -> Drivetrain.minTurnVoltage / Context.cachedVoltage, () -> Math.toRadians(3)).calculate(t,e));
+
                 c.headingFeedback.set(Controller.proportional(2));
                 c.headingBrakeCoefficients.set(Vector2D.cartesian(0.03346790239840402, 4.478835457124304E-4));
 
@@ -93,6 +101,8 @@ public class Constants {
                 c.maxDecelerationScale.set(1.0); // turns on coasting mode. if this number is less than 1, it will decelerate even slower
                 c.coastDownToVelocity.set(40.0); // stops coasting and starts braking at 40 in/s
                 c.maxAccelerationConstraint.set(150.0); // limits acceleration to 150 in/s/s
+
+                c.holdPointHeadingScaling.set(0.5);
             }
     );
 

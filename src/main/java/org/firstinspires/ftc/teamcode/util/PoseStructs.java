@@ -40,13 +40,26 @@ public final class PoseStructs implements OnCreateEventLoop {
             b.float64("value", pose -> pose.heading() + Math.PI / 2);
             return null;
         });
-        StructSchema<Pose> pose2d = structSchema("Pose2d", b -> {
+        StructSchema<Pose> ftcPose = structSchema("Pose2d", b -> {
             b.struct("translation", translation, p -> p);
             b.struct("rotation", rotation, p -> p);
             return null;
         });
+        StructSchema<Pose> pedroPose = structSchema("PedroPose", b -> {
+            b.float64("x", Pose::x);
+            b.float64("y", Pose::y);
+            b.float64("heading", Pose::heading);
+            return null;
+        });
+
+        StructSchema<Pose> dualPose = structSchema("DualPose", b -> {
+            b.struct("ftc", ftcPose, pose -> pose);
+            b.struct("pedro", pedroPose, pose -> pose);
+            return null;
+        });
+
         Telemetry.getRegistry().getStructs()
-                .register(JvmClassMappingKt.getKotlinClass(Pose.class), pose2d);
+                .register(JvmClassMappingKt.getKotlinClass(Pose.class), dualPose);
     }
 
     private static <E extends Enum<E>> void registerEnum(Class<E> type, String name) {

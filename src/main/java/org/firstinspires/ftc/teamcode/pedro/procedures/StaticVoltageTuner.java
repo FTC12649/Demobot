@@ -10,11 +10,7 @@ import com.pedropathing.utils.Angle;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.qualcomm.robotcore.hardware.VoltageSensor;
 import com.qualcomm.robotcore.util.ElapsedTime;
-import org.firstinspires.ftc.robotcore.internal.system.AppUtil;
-import org.firstinspires.ftc.teamcode.util.Context;
-import org.firstinspires.ftc.teamcode.util.Profiler;
 
-import java.io.File;
 import java.util.ArrayDeque;
 import java.util.function.Function;
 
@@ -108,14 +104,11 @@ class StaticRamp extends TuningOpMode<double[]> {
         this.drivetrainFunction = drivetrainFunction;
     }
 
-    // forward 1 V
-    // strafe 1.7 V
-
     @Override
     protected double[] runTuningOpMode() throws InterruptedException {
-        if (Context.profiler2 == null) {
-            Context.profiler2 = new Profiler(new File(AppUtil.FIRST_FOLDER, "tunerProfile.csv"));
-        }
+//        if (Context.profiler2 == null) {
+//            Context.profiler2 = new Profiler(new File(AppUtil.FIRST_FOLDER, "tunerProfile.csv"));
+//        }
 
         drivetrain = drivetrainFunction.apply(hardwareMap);
         localizer = localizerFunction.apply(hardwareMap);
